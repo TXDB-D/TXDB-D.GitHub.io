@@ -168,7 +168,7 @@ function buildArchive(posts, site) {
           .join("\n");
 
   const body =
-    '        <main class="content">\n' +
+    '        <main class="content archive-page">\n' +
     '            <h1 class="page-title">归档</h1>\n' +
     "            <p class=\"page-desc\">共 " +
     posts.length +
@@ -192,7 +192,7 @@ function buildArchive(posts, site) {
 
 function build404(site) {
   const body =
-    '        <main class="content">\n' +
+    '        <main class="content not-found-page">\n' +
     '            <h1 class="page-title">404</h1>\n' +
     "            <p class=\"page-desc\">你访问的页面不存在，可能已被移动或删除。</p>\n" +
     '            <p><a class="button-link" href="index.html">返回首页</a></p>\n' +
