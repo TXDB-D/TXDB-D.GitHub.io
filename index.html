@@ -7,15 +7,29 @@
     <meta name="description" content="记录技术学习与日常笔记的静态博客">
     <title>博客</title>
     <link rel="stylesheet" type="text/css" href="css/style.css">
+    <script>
+        (function () {
+            var saved = localStorage.getItem("blog-theme");
+            var theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        }());
+    </script>
 </head>
 
 <body>
 
     <!-- 顶部导航栏 -->
     <nav class="navbar" aria-label="主导航">
-        <div class="navbar-links">
-            <a href="index.html" aria-current="page">首页</a>
-            <a href="archive.html">归档</a>
+        <div class="navbar-inner">
+            <a class="brand" href="index.html" aria-label="博客首页"><span class="brand-mark">B</span><span>博客</span></a>
+            <div class="navbar-links">
+                <a href="index.html" aria-current="page">首页</a>
+                <a href="archive.html">归档</a>
+            </div>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题">
+                <span data-theme-icon aria-hidden="true">◐</span>
+                <span data-theme-label>主题</span>
+            </button>
         </div>
     </nav>
 
@@ -23,12 +37,43 @@
     <div class="layout">
 
         <!-- 右侧内容区 -->
-        <main class="content">
-        <article class="post">
-            <h2><a href="posts/%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85VScode%E5%B9%B6%E9%85%8D%E7%BD%AE%20C%20C%2B%2B%20%E7%8E%AF%E5%A2%83.html">下载安装VScode并配置 C/C++ 环境</a></h2>
-            <p class="post-meta"><time datetime="2026-10-25">2026-10-25</time></p>
-            <p class="post-desc">写代码时，我们总得运行一下，看看结果是不是和预期一致，这时候就需要用到调试器（Debugger）了。配置的时候，我们不仅要指定好调试器，还得配好编译器。因为代码得先编译成能跑的 .exe 程序，调试器才能运行它，所以每次调试前都得先自动编译一遍。</p>
-        </article>
+        <main class="content home-content">
+            <header class="home-header">
+                <p class="eyebrow">最新文章</p>
+                <h1 class="page-title">技术笔记与学习记录</h1>
+                <p class="page-desc">探索、整理、沉淀有价值的知识。</p>
+            </header>
+
+            <section class="filter-panel" aria-label="文章筛选">
+                <label class="search-box">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="post-search" type="search" placeholder="搜索标题、摘要或标签" autocomplete="off">
+                </label>
+                <div class="filter-row">
+                    <div id="tag-filter" class="tag-filter" aria-label="标签筛选"></div>
+                    <label class="sort-control">
+                        <span>排序</span>
+                        <select id="post-sort">
+                            <option value="date-desc">最新发布</option>
+                            <option value="date-asc">最早发布</option>
+                            <option value="likes-desc">点赞最高</option>
+                            <option value="title-asc">标题 A-Z</option>
+                        </select>
+                    </label>
+                </div>
+            </section>
+
+            <div class="post-list" id="post-list">
+                                <article class="post-card" data-post-card data-title="下载安装VScode并配置 C/C++ 环境" data-tags="VSCode,C/C++,环境配置,MinGW" data-date="2026-10-25" data-likes="12">
+                    <div class="post-card-main">
+                        <h2><a href="posts/%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85VScode%E5%B9%B6%E9%85%8D%E7%BD%AE%20C%20C%2B%2B%20%E7%8E%AF%E5%A2%83.html">下载安装VScode并配置 C/C++ 环境</a></h2>
+                        <p class="post-meta"><time datetime="2026-10-25">2026-10-25</time><span>·</span><span>♡ 12</span></p>
+                        <p class="post-desc">从下载、安装到配置 MinGW-w64、GDB 与调试任务，完整搭建 Windows 下的 C/C++ 开发环境。</p>
+                        <div class="post-tags"><a class="tag" href="?tag=VSCode">VSCode</a><a class="tag" href="?tag=C%2FC%2B%2B">C/C++</a><a class="tag" href="?tag=%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE">环境配置</a><a class="tag" href="?tag=MinGW">MinGW</a></div>
+                    </div>
+                </article>
+            </div>
+            <p class="empty filter-empty" id="filter-empty" hidden>没有找到匹配的文章</p>
         </main>
 
     </div>
@@ -36,6 +81,10 @@
     <footer>
         <p>© 2026 博客</p>
     </footer>
+    <script>
+        window.BLOG_POSTS = [{"title":"下载安装VScode并配置 C/C++ 环境","description":"从下载、安装到配置 MinGW-w64、GDB 与调试任务，完整搭建 Windows 下的 C/C++ 开发环境。","date":"2026-10-25","tags":["VSCode","C/C++","环境配置","MinGW"],"likes":12,"link":"posts/%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85VScode%E5%B9%B6%E9%85%8D%E7%BD%AE%20C%20C%2B%2B%20%E7%8E%AF%E5%A2%83.html"}];
+    </script>
+    <script src="js/site.js"></script>
 
 </body>
 

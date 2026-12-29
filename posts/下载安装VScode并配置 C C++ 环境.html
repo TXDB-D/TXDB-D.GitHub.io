@@ -4,19 +4,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="写代码时，我们总得运行一下，看看结果是不是和预期一致，这时候就需要用到调试器（Debugger）了。配置的时候，我们不仅要指定好调试器，还得配好编译器。因为代码得先编译成能跑的 .exe 程序，调试器才能运行它，所以每次调试前都得先自动编译一遍。">
+    <meta name="description" content="从下载、安装到配置 MinGW-w64、GDB 与调试任务，完整搭建 Windows 下的 C/C++ 开发环境。">
     <title>下载安装VScode并配置 C/C++ 环境 - 博客</title>
     <link rel="stylesheet" type="text/css" href="../css/style.css">
     <link rel="stylesheet" type="text/css" href="../css/vs-dark.css">
+    <script>
+        (function () {
+            var saved = localStorage.getItem("blog-theme");
+            var theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        }());
+    </script>
 </head>
 
 <body>
 
     <!-- 顶部导航栏 -->
     <nav class="navbar" aria-label="主导航">
-        <div class="navbar-links">
-            <a href="../index.html">首页</a>
-            <a href="../archive.html">归档</a>
+        <div class="navbar-inner">
+            <a class="brand" href="../index.html" aria-label="博客首页"><span class="brand-mark">B</span><span>博客</span></a>
+            <div class="navbar-links">
+                <a href="../index.html">首页</a>
+                <a href="../archive.html">归档</a>
+            </div>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题"><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>主题</span></button>
         </div>
     </nav>
 
@@ -38,7 +49,12 @@
             <article class="post">
                 <header class="post-header">
                     <h1>下载安装VScode并配置 C/C++ 环境</h1>
-                    <p class="post-meta"><time datetime="2026-10-25">2026-10-25</time></p>
+                    <div class="post-meta-row">
+                        <p class="post-meta"><time datetime="2026-10-25">2026-10-25</time><span>·</span><span>12 次点赞</span></p>
+                        <button class="like-button" type="button" data-like-button data-likes="12" aria-label="点赞文章">♡ <span data-like-count>12</span></button>
+                    </div>
+                    <div class="post-tags"><a class="tag" href="../index.html?tag=VSCode">VSCode</a><a class="tag" href="../index.html?tag=C%2FC%2B%2B">C/C++</a><a class="tag" href="../index.html?tag=%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE">环境配置</a><a class="tag" href="../index.html?tag=MinGW">MinGW</a></div>
+
                 </header>
                 <div class="post-content">
 <h2 id="heading-0">1. 下载VScode</h2><p>从官网下载: <a href="https://code.visualstudio.com/">https://code.visualstudio.com/</a></p>
@@ -339,6 +355,7 @@
     <footer>
         <p>© 2026 博客</p>
     </footer>
+    <script src="../js/site.js"></script>
 
 </body>
 

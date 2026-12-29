@@ -1,3 +1,11 @@
+---
+title: "下载安装VScode并配置 C/C++ 环境"
+date: "2026-10-25"
+tags: [VSCode, C/C++, 环境配置, MinGW]
+likes: 12
+description: "从下载、安装到配置 MinGW-w64、GDB 与调试任务，完整搭建 Windows 下的 C/C++ 开发环境。"
+---
+
 # 下载安装VScode并配置 C/C++ 环境
 
 ## 1. 下载VScode

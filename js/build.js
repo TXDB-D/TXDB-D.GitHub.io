@@ -81,6 +81,36 @@ function extractDescription(md) {
   return longest.length > 150 ? longest.slice(0, 150) + "..." : longest;
 }
 
+function parseFrontMatter(md) {
+  const match = md.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*(?:\r?\n|$)/);
+  if (!match) return { data: {}, body: md };
+
+  const data = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const separator = line.indexOf(":");
+    if (separator < 0) continue;
+    const key = line.slice(0, separator).trim();
+    let value = line.slice(separator + 1).trim();
+    if (!key) continue;
+
+    if (/^\[(.*)\]$/.test(value)) {
+      data[key] = value
+        .slice(1, -1)
+        .split(",")
+        .map((item) => item.trim().replace(/^["']|["']$/g, ""))
+        .filter(Boolean);
+    } else if (/^(true|false)$/i.test(value)) {
+      data[key] = /^true$/i.test(value);
+    } else if (/^\d+$/.test(value)) {
+      data[key] = Number(value);
+    } else {
+      data[key] = value.replace(/^["']|["']$/g, "");
+    }
+  }
+
+  return { data, body: md.slice(match[0].length) };
+}
+
 /* ------------------------------ 图片处理 ------------------------------ */
 
 function readImageSize(filePath) {
@@ -230,7 +260,13 @@ function wrapTables(html) {
 
 /* ------------------------------ 页面生成 ------------------------------ */
 
-function renderPostPage({ title, description, date, tocHtml, content }) {
+function renderPostPage({ title, description, date, tags, likes, tocHtml, content }) {
+  const tagHtml = tags.length
+    ? '                    <div class="post-tags">' +
+      tags.map((tag) => '<a class="tag" href="../index.html?tag=' + encodeURIComponent(tag) + '">' + escapeHtml(tag) + "</a>").join("") +
+      "</div>\n"
+    : "";
+
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 
@@ -241,15 +277,26 @@ function renderPostPage({ title, description, date, tocHtml, content }) {
     <title>${escapeHtml(title)} - ${escapeHtml(SITE.name)}</title>
     <link rel="stylesheet" type="text/css" href="../css/style.css">
     <link rel="stylesheet" type="text/css" href="../css/vs-dark.css">
+    <script>
+        (function () {
+            var saved = localStorage.getItem("blog-theme");
+            var theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        }());
+    </script>
 </head>
 
 <body>
 
     <!-- 顶部导航栏 -->
     <nav class="navbar" aria-label="主导航">
-        <div class="navbar-links">
-            <a href="../index.html">首页</a>
-            <a href="../archive.html">归档</a>
+        <div class="navbar-inner">
+            <a class="brand" href="../index.html" aria-label="博客首页"><span class="brand-mark">B</span><span>博客</span></a>
+            <div class="navbar-links">
+                <a href="../index.html">首页</a>
+                <a href="../archive.html">归档</a>
+            </div>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题"><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>主题</span></button>
         </div>
     </nav>
 
@@ -260,7 +307,11 @@ ${tocHtml}
             <article class="post">
                 <header class="post-header">
                     <h1>${escapeHtml(title)}</h1>
-                    <p class="post-meta"><time datetime="${date}">${date}</time></p>
+                    <div class="post-meta-row">
+                        <p class="post-meta"><time datetime="${date}">${date}</time><span>·</span><span>${likes} 次点赞</span></p>
+                        <button class="like-button" type="button" data-like-button data-likes="${likes}" aria-label="点赞文章">♡ <span data-like-count>${likes}</span></button>
+                    </div>
+${tagHtml}
                 </header>
                 <div class="post-content">
 ${content}
@@ -273,6 +324,7 @@ ${content}
     <footer>
         <p>© ${new Date().getFullYear()} ${escapeHtml(SITE.name)}</p>
     </footer>
+    <script src="../js/site.js"></script>
 
 </body>
 
@@ -281,14 +333,23 @@ ${content}
 
 function buildPost(mdPath, posts) {
   let md = fs.readFileSync(mdPath, "utf-8");
+  const parsed = parseFrontMatter(md);
+  md = parsed.body;
+  const frontMatter = parsed.data;
   md = preprocessMarkdown(md);
 
   const baseName = path.basename(mdPath, ".md");
   const fallbackTitle = baseName.replace(/-/g, " ");
-  const title = extractTitle(md, fallbackTitle);
+  const title = String(frontMatter.title || extractTitle(md, fallbackTitle));
   const body = stripArticleTitle(md);
-  const description = extractDescription(body);
-  const date = formatDate(fs.statSync(mdPath).mtime);
+  const description = String(frontMatter.description || extractDescription(body));
+  const date = String(frontMatter.date || formatDate(fs.statSync(mdPath).mtime));
+  const tags = Array.isArray(frontMatter.tags)
+    ? frontMatter.tags.map((tag) => String(tag))
+    : typeof frontMatter.tags === "string" && frontMatter.tags
+      ? frontMatter.tags.split(",").map((tag) => tag.trim()).filter(Boolean)
+      : [];
+  const likes = Number.isFinite(Number(frontMatter.likes)) ? Number(frontMatter.likes) : 0;
   const mdFileDir = path.dirname(mdPath);
 
   const toc = [];
@@ -301,6 +362,8 @@ function buildPost(mdPath, posts) {
     title,
     description,
     date,
+    tags,
+    likes,
     tocHtml: renderToc(toc),
     content: wrapTables(htmlContent).trim(),
   });
@@ -313,6 +376,8 @@ function buildPost(mdPath, posts) {
     title,
     description,
     date,
+    tags,
+    likes,
     link: "posts/" + encodeURIComponent(baseName) + ".html",
   });
 }

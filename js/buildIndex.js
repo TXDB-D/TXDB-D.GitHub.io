@@ -23,15 +23,26 @@ function renderPage({ title, description, body, site, current = "" }) {
     <meta name="description" content="${escapeHtml(description)}">
     <title>${escapeHtml(title)}</title>
     <link rel="stylesheet" type="text/css" href="css/style.css">
+    <script>
+        (function () {
+            var saved = localStorage.getItem("blog-theme");
+            var theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        }());
+    </script>
 </head>
 
 <body>
 
     <!-- 顶部导航栏 -->
     <nav class="navbar" aria-label="主导航">
-        <div class="navbar-links">
-            <a href="index.html"${currentAttr("home")}>首页</a>
-            <a href="archive.html"${currentAttr("archive")}>归档</a>
+        <div class="navbar-inner">
+            <a class="brand" href="index.html" aria-label="博客首页"><span class="brand-mark">B</span><span>博客</span></a>
+            <div class="navbar-links">
+                <a href="index.html"${currentAttr("home")}>首页</a>
+                <a href="archive.html"${currentAttr("archive")}>归档</a>
+            </div>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题"><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>主题</span></button>
         </div>
     </nav>
 
@@ -42,6 +53,7 @@ ${body}
     <footer>
         <p>© ${new Date().getFullYear()} ${escapeHtml(site.name)}</p>
     </footer>
+    <script src="js/site.js"></script>
 
 </body>
 
@@ -49,22 +61,40 @@ ${body}
 }
 
 function renderPostCard(post) {
+  const tags = post.tags
+    .map((tag) => '<a class="tag" href="?tag=' + encodeURIComponent(tag) + '">' + escapeHtml(tag) + "</a>")
+    .join("");
   return (
-    '        <article class="post">\n' +
-    '            <h2><a href="' +
+    '                <article class="post-card" data-post-card data-title="' +
+    escapeHtml(post.title) +
+    '" data-tags="' +
+    escapeHtml(post.tags.join(",")) +
+    '" data-date="' +
+    post.date +
+    '" data-likes="' +
+    post.likes +
+    '">\n' +
+    '                    <div class="post-card-main">\n' +
+    '                        <h2><a href="' +
     escapeHtml(post.link) +
     '">' +
     escapeHtml(post.title) +
     "</a></h2>\n" +
-    '            <p class="post-meta"><time datetime="' +
+    '                        <p class="post-meta"><time datetime="' +
     post.date +
     '">' +
     post.date +
-    "</time></p>\n" +
-    '            <p class="post-desc">' +
+    "</time><span>·</span><span>♡ " +
+    post.likes +
+    "</span></p>\n" +
+    '                        <p class="post-desc">' +
     escapeHtml(post.description) +
     "</p>\n" +
-    "        </article>"
+    '                        <div class="post-tags">' +
+    tags +
+    "</div>\n" +
+    "                    </div>\n" +
+    "                </article>"
   );
 }
 
@@ -85,7 +115,8 @@ function buildIndex(posts, site) {
   const html = fs
     .readFileSync(templatePath, "utf-8")
     .replace("<!--POST_LIST-->", () => listHtml)
-    .replace("<!--YEAR-->", () => String(new Date().getFullYear()));
+    .replace("<!--YEAR-->", () => String(new Date().getFullYear()))
+    .replace("<!--POST_DATA-->", () => JSON.stringify(posts).replace(/<\/script/gi, "<\\/script"));
 
   fs.writeFileSync(indexPath, html, "utf-8");
   console.log("生成首页：" + indexPath);

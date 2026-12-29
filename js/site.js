@@ -1,0 +1,153 @@
+(function () {
+    if (typeof window !== "undefined") {
+        window.addEventListener("DOMContentLoaded", init);
+    }
+
+    function init() {
+        initTheme();
+        initFilters();
+        initLikes();
+    }
+
+    function initTheme() {
+        var toggles = document.querySelectorAll("[data-theme-toggle]");
+        toggles.forEach(function (toggle) {
+            updateThemeLabel(toggle);
+            toggle.addEventListener("click", function () {
+                var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+                document.documentElement.dataset.theme = next;
+                localStorage.setItem("blog-theme", next);
+                toggles.forEach(updateThemeLabel);
+            });
+        });
+    }
+
+    function updateThemeLabel(toggle) {
+        var dark = document.documentElement.dataset.theme === "dark";
+        var icon = toggle.querySelector("[data-theme-icon]");
+        var label = toggle.querySelector("[data-theme-label]");
+        if (icon) icon.textContent = dark ? "☾" : "☀";
+        if (label) label.textContent = dark ? "夜间" : "日间";
+        toggle.setAttribute("aria-label", dark ? "切换到日间主题" : "切换到夜间主题");
+    }
+
+    function initFilters() {
+        var list = document.getElementById("post-list");
+        var search = document.getElementById("post-search");
+        var sort = document.getElementById("post-sort");
+        var tagFilter = document.getElementById("tag-filter");
+        var empty = document.getElementById("filter-empty");
+        var cards = Array.from(document.querySelectorAll("[data-post-card]"));
+        if (!list || !search || !sort || cards.length === 0) return;
+
+        var posts = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
+        var tags = [];
+        posts.forEach(function (post) {
+            (post.tags || []).forEach(function (tag) {
+                if (tags.indexOf(tag) === -1) tags.push(tag);
+            });
+        });
+
+        var selectedTag = new URLSearchParams(location.search).get("tag") || "";
+        var allButton = document.createElement("button");
+        allButton.type = "button";
+        allButton.className = "tag-chip active";
+        allButton.dataset.tag = "";
+        allButton.textContent = "全部";
+        tagFilter.appendChild(allButton);
+
+        tags.forEach(function (tag) {
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "tag-chip";
+            button.dataset.tag = tag;
+            button.textContent = tag;
+            tagFilter.appendChild(button);
+        });
+
+        if (tags.indexOf(selectedTag) !== -1) {
+            applyTagSelection(selectedTag);
+        } else {
+            selectedTag = "";
+        }
+
+        tagFilter.addEventListener("click", function (event) {
+            var button = event.target.closest("[data-tag]");
+            if (!button) return;
+            selectedTag = button.dataset.tag;
+            applyTagSelection(selectedTag);
+            updateUrlTag(selectedTag);
+            applyFilters();
+        });
+
+        search.addEventListener("input", applyFilters);
+        sort.addEventListener("change", applyFilters);
+        applyFilters();
+
+        function applyTagSelection(tag) {
+            tagFilter.querySelectorAll("[data-tag]").forEach(function (button) {
+                button.classList.toggle("active", button.dataset.tag === tag);
+            });
+        }
+
+        function updateUrlTag(tag) {
+            var url = new URL(location.href);
+            if (tag) url.searchParams.set("tag", tag);
+            else url.searchParams.delete("tag");
+            history.replaceState(null, "", url);
+        }
+
+        function applyFilters() {
+            var keyword = search.value.trim().toLowerCase();
+            var visible = cards.filter(function (card) {
+                var cardTags = (card.dataset.tags || "").split(",");
+                var matchesTag = !selectedTag || cardTags.indexOf(selectedTag) !== -1;
+                var haystack = [
+                    card.dataset.title,
+                    card.dataset.tags,
+                    card.querySelector(".post-desc")?.textContent || ""
+                ].join(" ").toLowerCase();
+                var matchesSearch = !keyword || haystack.indexOf(keyword) !== -1;
+                var show = matchesTag && matchesSearch;
+                card.hidden = !show;
+                return show;
+            });
+
+            visible.sort(function (a, b) {
+                switch (sort.value) {
+                    case "date-asc": return a.dataset.date.localeCompare(b.dataset.date);
+                    case "likes-desc": return Number(b.dataset.likes) - Number(a.dataset.likes);
+                    case "title-asc": return a.dataset.title.localeCompare(b.dataset.title, "zh-CN");
+                    default: return b.dataset.date.localeCompare(a.dataset.date);
+                }
+            }).forEach(function (card) { list.appendChild(card); });
+
+            empty.hidden = visible.length !== 0;
+        }
+    }
+
+    function initLikes() {
+        var button = document.querySelector("[data-like-button]");
+        if (!button) return;
+
+        var key = "blog-like:" + location.pathname;
+        var base = Number(button.dataset.likes) || 0;
+        var liked = localStorage.getItem(key) === "1";
+        var count = button.querySelector("[data-like-count]");
+
+        function render() {
+            count.textContent = String(base + (liked ? 1 : 0));
+            button.classList.toggle("liked", liked);
+            button.firstChild.textContent = liked ? "♥ " : "♡ ";
+            button.setAttribute("aria-pressed", liked ? "true" : "false");
+        }
+
+        button.addEventListener("click", function () {
+            liked = !liked;
+            if (liked) localStorage.setItem(key, "1");
+            else localStorage.removeItem(key);
+            render();
+        });
+        render();
+    }
+}());

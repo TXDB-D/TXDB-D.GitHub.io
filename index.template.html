@@ -7,15 +7,29 @@
     <meta name="description" content="记录技术学习与日常笔记的静态博客">
     <title>博客</title>
     <link rel="stylesheet" type="text/css" href="css/style.css">
+    <script>
+        (function () {
+            var saved = localStorage.getItem("blog-theme");
+            var theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        }());
+    </script>
 </head>
 
 <body>
 
     <!-- 顶部导航栏 -->
     <nav class="navbar" aria-label="主导航">
-        <div class="navbar-links">
-            <a href="index.html" aria-current="page">首页</a>
-            <a href="archive.html">归档</a>
+        <div class="navbar-inner">
+            <a class="brand" href="index.html" aria-label="博客首页"><span class="brand-mark">B</span><span>博客</span></a>
+            <div class="navbar-links">
+                <a href="index.html" aria-current="page">首页</a>
+                <a href="archive.html">归档</a>
+            </div>
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换主题">
+                <span data-theme-icon aria-hidden="true">◐</span>
+                <span data-theme-label>主题</span>
+            </button>
         </div>
     </nav>
 
@@ -23,8 +37,36 @@
     <div class="layout">
 
         <!-- 右侧内容区 -->
-        <main class="content">
-<!--POST_LIST-->
+        <main class="content home-content">
+            <header class="home-header">
+                <p class="eyebrow">最新文章</p>
+                <h1 class="page-title">技术笔记与学习记录</h1>
+                <p class="page-desc">探索、整理、沉淀有价值的知识。</p>
+            </header>
+
+            <section class="filter-panel" aria-label="文章筛选">
+                <label class="search-box">
+                    <span aria-hidden="true">⌕</span>
+                    <input id="post-search" type="search" placeholder="搜索标题、摘要或标签" autocomplete="off">
+                </label>
+                <div class="filter-row">
+                    <div id="tag-filter" class="tag-filter" aria-label="标签筛选"></div>
+                    <label class="sort-control">
+                        <span>排序</span>
+                        <select id="post-sort">
+                            <option value="date-desc">最新发布</option>
+                            <option value="date-asc">最早发布</option>
+                            <option value="likes-desc">点赞最高</option>
+                            <option value="title-asc">标题 A-Z</option>
+                        </select>
+                    </label>
+                </div>
+            </section>
+
+            <div class="post-list" id="post-list">
+                <!--POST_LIST-->
+            </div>
+            <p class="empty filter-empty" id="filter-empty" hidden>没有找到匹配的文章</p>
         </main>
 
     </div>
@@ -32,6 +74,10 @@
     <footer>
         <p>© <!--YEAR--> 博客</p>
     </footer>
+    <script>
+        window.BLOG_POSTS = <!--POST_DATA-->;
+    </script>
+    <script src="js/site.js"></script>
 
 </body>
 
