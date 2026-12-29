@@ -10,7 +10,9 @@ const IMAGES_DIR = path.join(POSTS_DIR, "images");
 const SITE = {
   name: "博客",
   description: "记录技术学习与日常笔记的静态博客",
+  baseUrl: "https://txdb-d.github.io",
 };
+let missingImages = [];
 
 /* ------------------------------ 通用工具 ------------------------------ */
 
@@ -153,7 +155,9 @@ function prepareImage(href, mdFileDir) {
   const sourcePath = findImageSource(href, mdFileDir);
 
   if (!sourcePath) {
-    console.warn('警告：未找到图片源文件 "' + href + '"，跳过复制');
+    const warning = '未找到图片源文件 "' + href + '"';
+    missingImages.push(warning);
+    console.warn("警告：" + warning);
   } else if (!fs.existsSync(destPath)) {
     fs.mkdirSync(IMAGES_DIR, { recursive: true });
     fs.copyFileSync(sourcePath, destPath);
@@ -258,9 +262,51 @@ function wrapTables(html) {
     .replace(/<\/table>/g, "</table></div>");
 }
 
+function estimateReadingTime(markdown) {
+  const plain = stripInline(markdown)
+    .replace(/[^\u4e00-\u9fa5A-Za-z0-9\s]/g, " ");
+  const chinese = (plain.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const latin = (plain.replace(/[\u4e00-\u9fa5]/g, "").match(/[A-Za-z0-9]+/g) || []).length;
+  return Math.max(1, Math.ceil((chinese / 400) + (latin / 220)));
+}
+
+function escapeXml(str = "") {
+  return escapeHtml(str).replace(/'/g, "&apos;");
+}
+
+function renderNeighbors(posts, currentIndex) {
+  const newer = posts[currentIndex - 1];
+  const older = posts[currentIndex + 1];
+  if (!newer && !older) return "";
+
+  return (
+    '                <nav class="post-neighbors" aria-label="相邻文章">\n' +
+    (older
+      ? '                    <a class="post-neighbor post-neighbor-prev" href="../' + escapeHtml(older.link) + '"><span>上一篇</span><strong>' + escapeHtml(older.title) + "</strong></a>\n"
+      : '                    <span class="post-neighbor post-neighbor-empty"></span>\n') +
+    (newer
+      ? '                    <a class="post-neighbor post-neighbor-next" href="../' + escapeHtml(newer.link) + '"><span>下一篇</span><strong>' + escapeHtml(newer.title) + "</strong></a>\n"
+      : '                    <span class="post-neighbor post-neighbor-empty"></span>\n') +
+    "                </nav>"
+  );
+}
+
 /* ------------------------------ 页面生成 ------------------------------ */
 
-function renderPostPage({ title, description, date, tags, likes, tocHtml, content }) {
+function renderPostPage({
+  title,
+  description,
+  date,
+  updated,
+  tags,
+  likes,
+  readingTime,
+  canonical,
+  cover,
+  tocHtml,
+  content,
+  neighbors = "",
+}) {
   const tagHtml = tags.length
     ? '                    <div class="post-tags">' +
       tags.map((tag) => '<a class="tag" href="../index.html?tag=' + encodeURIComponent(tag) + '">' + escapeHtml(tag) + "</a>").join("") +
@@ -274,6 +320,17 @@ function renderPostPage({ title, description, date, tags, likes, tocHtml, conten
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="${escapeHtml(description || SITE.description)}">
+    <link rel="canonical" href="${escapeHtml(canonical)}">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="${escapeHtml(SITE.name)}">
+    <meta property="og:title" content="${escapeHtml(title)}">
+    <meta property="og:description" content="${escapeHtml(description || SITE.description)}">
+    <meta property="og:url" content="${escapeHtml(canonical)}">
+${cover ? '    <meta property="og:image" content="' + escapeHtml(cover.startsWith("http") ? cover : SITE.baseUrl + "/posts/" + cover) + '">\n' : ""}
+    <meta name="twitter:card" content="summary${cover ? "_large_image" : ""}">
+    <meta name="article:published_time" content="${date}">
+${updated ? '    <meta name="article:modified_time" content="' + updated + '">\n' : ""}
     <title>${escapeHtml(title)} - ${escapeHtml(SITE.name)}</title>
     <link rel="stylesheet" type="text/css" href="../css/style.css">
     <link rel="stylesheet" type="text/css" href="../css/vs-dark.css">
@@ -308,7 +365,7 @@ ${tocHtml}
                 <header class="post-header">
                     <h1>${escapeHtml(title)}</h1>
                     <div class="post-meta-row">
-                        <p class="post-meta"><time datetime="${date}">${date}</time><span>·</span><span>${likes} 次点赞</span></p>
+                        <p class="post-meta"><time datetime="${date}">${date}</time><span>·</span><span>约 ${readingTime} 分钟阅读</span><span>·</span><span>${likes} 次点赞</span></p>
                         <button class="like-button" type="button" data-like-button data-likes="${likes}" aria-label="点赞文章">♡ <span data-like-count>${likes}</span></button>
                     </div>
 ${tagHtml}
@@ -316,6 +373,7 @@ ${tagHtml}
                 <div class="post-content">
 ${content}
                 </div>
+${neighbors || "<!--POST_NEIGHBORS-->"}
             </article>
         </main>
 
@@ -344,12 +402,29 @@ function buildPost(mdPath, posts) {
   const body = stripArticleTitle(md);
   const description = String(frontMatter.description || extractDescription(body));
   const date = String(frontMatter.date || formatDate(fs.statSync(mdPath).mtime));
+  const updated = String(frontMatter.updated || "");
   const tags = Array.isArray(frontMatter.tags)
     ? frontMatter.tags.map((tag) => String(tag))
     : typeof frontMatter.tags === "string" && frontMatter.tags
       ? frontMatter.tags.split(",").map((tag) => tag.trim()).filter(Boolean)
       : [];
   const likes = Number.isFinite(Number(frontMatter.likes)) ? Number(frontMatter.likes) : 0;
+  const cover = String(frontMatter.cover || "");
+  const featured = frontMatter.featured === true;
+  const draft = frontMatter.draft === true;
+  if (draft) {
+    console.log("跳过草稿：" + mdPath);
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error('文章 "' + mdPath + '" 的 date 必须使用 YYYY-MM-DD 格式');
+  }
+  if (!description) {
+    throw new Error('文章 "' + mdPath + '" 缺少有效的 description');
+  }
+  if (!title) {
+    throw new Error('文章 "' + mdPath + '" 缺少标题');
+  }
   const mdFileDir = path.dirname(mdPath);
 
   const toc = [];
@@ -362,8 +437,12 @@ function buildPost(mdPath, posts) {
     title,
     description,
     date,
+    updated,
     tags,
     likes,
+    readingTime: estimateReadingTime(body),
+    canonical: SITE.baseUrl + "/posts/" + encodeURIComponent(baseName) + ".html",
+    cover,
     tocHtml: renderToc(toc),
     content: wrapTables(htmlContent).trim(),
   });
@@ -376,8 +455,11 @@ function buildPost(mdPath, posts) {
     title,
     description,
     date,
+    updated,
     tags,
     likes,
+    cover,
+    featured,
     link: "posts/" + encodeURIComponent(baseName) + ".html",
   });
 }
@@ -399,6 +481,82 @@ if (mdFiles.length === 0) {
 
 // 首页与归档按日期倒序
 posts.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+// 清理已删除 Markdown 对应的旧文章 HTML
+const validPostNames = new Set(posts.map((post) => decodeURIComponent(post.link.split("/").pop()).replace(/\.html$/, "")));
+for (const fileName of fs.readdirSync(POSTS_DIR).filter((name) => name.endsWith(".html"))) {
+  const baseName = fileName.replace(/\.html$/, "");
+  if (!validPostNames.has(baseName)) {
+    fs.unlinkSync(path.join(POSTS_DIR, fileName));
+    console.log("清理旧文章：" + fileName);
+  }
+}
+
+// 为每篇文章补充按日期排序后的上下篇导航
+posts.forEach((post, index) => {
+  const htmlPath = path.join(ROOT_DIR, decodeURIComponent(post.link));
+  if (!fs.existsSync(htmlPath)) return;
+  const html = fs.readFileSync(htmlPath, "utf-8");
+  fs.writeFileSync(htmlPath, html.replace("<!--POST_NEIGHBORS-->", () => renderNeighbors(posts, index)), "utf-8");
+});
+
+function xmlTime(post) {
+  return new Date(post.updated || post.date + "T00:00:00Z").toUTCString();
+}
+
+const sitemapUrls = [
+  { loc: SITE.baseUrl + "/", lastmod: posts[0]?.updated || posts[0]?.date || "" },
+  { loc: SITE.baseUrl + "/archive.html", lastmod: posts[0]?.updated || posts[0]?.date || "" },
+  ...posts.map((post) => ({
+    loc: SITE.baseUrl + "/" + post.link,
+    lastmod: post.updated || post.date,
+  })),
+];
+
+const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  sitemapUrls.map((item) =>
+    "  <url>\n" +
+    "    <loc>" + escapeXml(item.loc) + "</loc>\n" +
+    (item.lastmod ? "    <lastmod>" + escapeXml(item.lastmod) + "</lastmod>\n" : "") +
+    "  </url>"
+  ).join("\n") +
+  "\n</urlset>\n";
+fs.writeFileSync(path.join(ROOT_DIR, "sitemap.xml"), sitemap, "utf-8");
+
+const feedItems = posts.slice(0, 20).map((post) => {
+  const url = SITE.baseUrl + "/" + post.link;
+  return (
+    "    <item>\n" +
+    "      <title>" + escapeXml(post.title) + "</title>\n" +
+    "      <link>" + escapeXml(url) + "</link>\n" +
+    "      <guid>" + escapeXml(url) + "</guid>\n" +
+    "      <pubDate>" + escapeXml(xmlTime(post)) + "</pubDate>\n" +
+    "      <description>" + escapeXml(post.description) + "</description>\n" +
+    "    </item>"
+  );
+}).join("\n");
+
+const rss = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<rss version="2.0">\n' +
+  "  <channel>\n" +
+  "    <title>" + escapeXml(SITE.name) + "</title>\n" +
+  "    <link>" + escapeXml(SITE.baseUrl + "/") + "</link>\n" +
+  "    <description>" + escapeXml(SITE.description) + "</description>\n" +
+  "    <language>zh-CN</language>\n" +
+  feedItems +
+  "\n  </channel>\n</rss>\n";
+fs.writeFileSync(path.join(ROOT_DIR, "feed.xml"), rss, "utf-8");
+
+fs.writeFileSync(
+  path.join(ROOT_DIR, "robots.txt"),
+  "User-agent: *\nAllow: /\n\nSitemap: " + SITE.baseUrl + "/sitemap.xml\n",
+  "utf-8"
+);
+
+if (missingImages.length > 0) {
+  throw new Error("构建失败，存在未解析的图片：\n- " + missingImages.join("\n- "));
+}
 
 const { buildIndex } = require("./buildIndex");
 buildIndex(posts, SITE);

@@ -13,6 +13,7 @@ function escapeHtml(str = "") {
 
 function renderPage({ title, description, body, site, current = "" }) {
   const currentAttr = (key) => (current === key ? ' aria-current="page"' : "");
+  const canonicalPath = current === "archive" ? "/archive.html" : current === "home" ? "/" : "";
 
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -21,6 +22,13 @@ function renderPage({ title, description, body, site, current = "" }) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="${escapeHtml(description)}">
+${canonicalPath ? '    <link rel="canonical" href="' + escapeHtml(site.baseUrl + canonicalPath) + '">\n' : ""}
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="${escapeHtml(site.name)}">
+    <meta property="og:title" content="${escapeHtml(title)}">
+    <meta property="og:description" content="${escapeHtml(description)}">
+${canonicalPath ? '    <meta property="og:url" content="' + escapeHtml(site.baseUrl + canonicalPath) + '">\n' : ""}
     <title>${escapeHtml(title)}</title>
     <link rel="stylesheet" type="text/css" href="css/style.css">
     <script>
@@ -115,6 +123,17 @@ function buildIndex(posts, site) {
   const html = fs
     .readFileSync(templatePath, "utf-8")
     .replace("<!--POST_LIST-->", () => listHtml)
+    .replace("<!--FEATURED_POST-->", () => {
+      const featured = posts.find((post) => post.featured) || posts[0];
+      if (!featured) return "";
+      return (
+        '            <a class="featured-post" href="' + escapeHtml(featured.link) + '">\n' +
+        '                <span class="featured-label">最新推荐</span>\n' +
+        '                <strong>' + escapeHtml(featured.title) + '</strong>\n' +
+        '                <span>' + escapeHtml(featured.description) + '</span>\n' +
+        "            </a>"
+      );
+    })
     .replace("<!--YEAR-->", () => String(new Date().getFullYear()))
     .replace("<!--POST_DATA-->", () => JSON.stringify(posts).replace(/<\/script/gi, "<\\/script"));
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>博客</title>
+    <link>https://txdb-d.github.io/</link>
+    <description>记录技术学习与日常笔记的静态博客</description>
+    <language>zh-CN</language>
+    <item>
+      <title>下载安装VScode并配置 C/C++ 环境</title>
+      <link>https://txdb-d.github.io/posts/%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85VScode%E5%B9%B6%E9%85%8D%E7%BD%AE%20C%20C%2B%2B%20%E7%8E%AF%E5%A2%83.html</link>
+      <guid>https://txdb-d.github.io/posts/%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85VScode%E5%B9%B6%E9%85%8D%E7%BD%AE%20C%20C%2B%2B%20%E7%8E%AF%E5%A2%83.html</guid>
+      <pubDate>Tue, 29 Dec 2026 00:00:00 GMT</pubDate>
+      <description>从下载、安装到配置 MinGW-w64、GDB 与调试任务，完整搭建 Windows 下的 C/C++ 开发环境。</description>
+    </item>
+  </channel>
+</rss>

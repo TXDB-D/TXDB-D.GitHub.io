@@ -166,6 +166,37 @@ select:focus-visible {
         linear-gradient(135deg, var(--surface) 0%, var(--surface-soft) 100%);
 }
 
+.featured-post {
+    margin: 0 0 14px;
+    padding: 18px 20px;
+    display: grid;
+    gap: 3px;
+    border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+    border-radius: 14px;
+    background: var(--accent-soft);
+    text-decoration: none;
+}
+
+.featured-post:hover strong {
+    color: var(--accent-strong);
+}
+
+.featured-label {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+.featured-post strong {
+    font-size: 18px;
+}
+
+.featured-post > span:last-child {
+    color: var(--muted);
+    font-size: 14px;
+}
+
 .eyebrow {
     margin: 0 0 6px;
     color: var(--accent);
@@ -453,6 +484,7 @@ select:focus-visible {
 }
 
 .post-content pre {
+    position: relative;
     overflow-x: auto;
     margin: 18px 0;
     padding: 16px;
@@ -461,6 +493,49 @@ select:focus-visible {
     border-radius: 12px;
     background: #181d29;
     color: #e5e7eb;
+}
+
+.code-copy {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    height: 30px;
+    padding: 0 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #dfe4ef;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.code-copy:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.back-to-top {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 30;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.back-to-top.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
 }
 
 .post-content pre code {
@@ -547,6 +622,50 @@ select:focus-visible {
 
 .article-toc a:hover {
     color: var(--accent);
+}
+
+.article-toc a.active {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.post-neighbors {
+    margin: 0 44px 44px;
+    padding-top: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.post-neighbor {
+    min-height: 92px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-soft);
+    text-decoration: none;
+}
+
+.post-neighbor:hover {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+
+.post-neighbor span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.post-neighbor strong {
+    margin-top: 3px;
+    line-height: 1.45;
+}
+
+.post-neighbor-next {
+    text-align: right;
 }
 
 .archive {
@@ -751,6 +870,20 @@ footer {
     .archive li {
         flex-direction: column;
         gap: 2px;
+    }
+
+    .post-neighbors {
+        margin: 0 20px 32px;
+        grid-template-columns: 1fr;
+    }
+
+    .post-neighbor-empty {
+        display: none;
+    }
+
+    .back-to-top {
+        right: 16px;
+        bottom: 16px;
     }
 }
 

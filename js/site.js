@@ -7,6 +7,7 @@
         initTheme();
         initFilters();
         initLikes();
+        initArticleTools();
     }
 
     function initTheme() {
@@ -123,6 +124,63 @@
             }).forEach(function (card) { list.appendChild(card); });
 
             empty.hidden = visible.length !== 0;
+        }
+    }
+
+    function initArticleTools() {
+        var toc = document.querySelector(".article-toc");
+        var headings = Array.from(document.querySelectorAll(".post-content h2[id], .post-content h3[id]"));
+
+        if (toc && headings.length) {
+            var links = Array.from(toc.querySelectorAll('a[href^="#"]'));
+            var updateActiveHeading = function () {
+                var active = headings[0];
+                var threshold = 120;
+                headings.forEach(function (heading) {
+                    if (heading.getBoundingClientRect().top <= threshold) active = heading;
+                });
+                links.forEach(function (link) {
+                    var selected = link.getAttribute("href") === "#" + active.id;
+                    link.classList.toggle("active", selected);
+                    if (selected) link.setAttribute("aria-current", "location");
+                    else link.removeAttribute("aria-current");
+                });
+            };
+            addEventListener("scroll", updateActiveHeading, { passive: true });
+            updateActiveHeading();
+        }
+
+        document.querySelectorAll(".post-content pre").forEach(function (pre) {
+            if (pre.querySelector(".code-copy")) return;
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "code-copy";
+            button.textContent = "复制";
+            button.setAttribute("aria-label", "复制代码");
+            button.addEventListener("click", async function () {
+                var code = pre.querySelector("code");
+                try {
+                    await navigator.clipboard.writeText(code ? code.innerText : pre.innerText);
+                    button.textContent = "已复制";
+                    setTimeout(function () { button.textContent = "复制"; }, 1600);
+                } catch (_) {
+                    button.textContent = "复制失败";
+                }
+            });
+            pre.appendChild(button);
+        });
+
+        if (document.querySelector(".post-content")) {
+            var top = document.createElement("button");
+            top.type = "button";
+            top.className = "back-to-top";
+            top.textContent = "↑";
+            top.setAttribute("aria-label", "返回顶部");
+            top.addEventListener("click", function () { scrollTo({ top: 0, behavior: "smooth" }); });
+            document.body.appendChild(top);
+            var updateTop = function () { top.classList.toggle("visible", scrollY > 500); };
+            addEventListener("scroll", updateTop, { passive: true });
+            updateTop();
         }
     }
 

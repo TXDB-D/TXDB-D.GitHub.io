@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "build": "node js/build.js"
+    "build": "node js/build.js",
+    "check": "node js/check.js",
+    "verify": "npm run build && npm run check"
   },
   "keywords": [],
   "author": "",
