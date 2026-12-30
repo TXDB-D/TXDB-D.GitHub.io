@@ -668,6 +668,65 @@ select:focus-visible {
     text-align: right;
 }
 
+.related-posts,
+.post-comments {
+    margin: 0 44px 44px;
+}
+
+.related-posts h2,
+.post-comments h2 {
+    margin: 0 0 14px;
+    font-size: 20px;
+}
+
+.related-post-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.related-post-card {
+    min-height: 150px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-soft);
+    text-decoration: none;
+}
+
+.related-post-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+    transform: translateY(-2px);
+}
+
+.related-post-card strong {
+    line-height: 1.45;
+}
+
+.related-post-card > span:last-child {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.related-post-meta {
+    color: var(--accent);
+    font-size: 12px;
+}
+
+.post-comments {
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+}
+
+.post-comments .giscus,
+.post-comments giscus-widget {
+    width: 100%;
+}
+
 .archive {
     margin: 0 38px 38px;
     padding: 4px 24px 24px;
@@ -874,6 +933,16 @@ footer {
 
     .post-neighbors {
         margin: 0 20px 32px;
+        grid-template-columns: 1fr;
+    }
+
+    .related-posts,
+    .post-comments {
+        margin-left: 20px;
+        margin-right: 20px;
+    }
+
+    .related-post-grid {
         grid-template-columns: 1fr;
     }
 

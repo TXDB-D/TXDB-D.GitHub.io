@@ -38,6 +38,9 @@ for (const file of htmlFiles) {
   if (/<!--POST_NEIGHBORS-->|\$\{neighbors\}/i.test(html)) {
     errors.push(`${relative}: 包含未替换的文章导航占位符`);
   }
+  if (/<!--POST_RELATED-->|<!--POST_COMMENTS-->/i.test(html)) {
+    errors.push(`${relative}: 包含未替换的相关推荐或评论占位符`);
+  }
 
   const refs = [...html.matchAll(/(?:href|src)=["']([^"']+)["']/gi)];
   for (const match of refs) {

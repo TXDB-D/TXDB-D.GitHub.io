@@ -291,6 +291,65 @@ function renderNeighbors(posts, currentIndex) {
   );
 }
 
+function renderRelatedPosts(posts, currentPost) {
+  const candidates = posts
+    .filter((post) => post.link !== currentPost.link)
+    .map((post) => {
+      const sharedTags = post.tags.filter((tag) => currentPost.tags.includes(tag)).length;
+      return { post, sharedTags };
+    })
+    .sort((a, b) => {
+      if (b.sharedTags !== a.sharedTags) return b.sharedTags - a.sharedTags;
+      return b.post.date.localeCompare(a.post.date);
+    })
+    .slice(0, 3);
+
+  if (candidates.length === 0) return "";
+
+  const cards = candidates.map(({ post }) =>
+    '                    <a class="related-post-card" href="../' + escapeHtml(post.link) + '">\n' +
+    '                        <span class="related-post-meta">' + escapeHtml(post.date) + '</span>\n' +
+    '                        <strong>' + escapeHtml(post.title) + '</strong>\n' +
+    '                        <span>' + escapeHtml(post.description) + '</span>\n' +
+    "                    </a>"
+  ).join("\n");
+
+  return (
+    '                <section class="related-posts" aria-labelledby="related-posts-title">\n' +
+    '                    <h2 id="related-posts-title">相关文章</h2>\n' +
+    '                    <div class="related-post-grid">\n' +
+    cards +
+    "\n                    </div>\n" +
+    "                </section>"
+  );
+}
+
+function renderGiscusComments(config) {
+  if (!config || !config.repoId || !config.categoryId) return "";
+
+  const attrs = [
+    'repo="' + escapeHtml(config.repo) + '"',
+    'repo-id="' + escapeHtml(config.repoId) + '"',
+    'category="' + escapeHtml(config.category) + '"',
+    'category-id="' + escapeHtml(config.categoryId) + '"',
+    'mapping="' + escapeHtml(config.mapping || "pathname") + '"',
+    'strict="' + escapeHtml(config.strict || "1") + '"',
+    'reactions-enabled="' + escapeHtml(config.reactionsEnabled || "1") + '"',
+    'emit-metadata="' + escapeHtml(config.emitMetadata || "0") + '"',
+    'input-position="' + escapeHtml(config.inputPosition || "bottom") + '"',
+    'theme="preferred_color_scheme"',
+    'lang="' + escapeHtml(config.lang || "zh-CN") + '"',
+    'loading="' + escapeHtml(config.loading || "lazy") + '"',
+  ];
+
+  return (
+    '                <section class="post-comments" aria-labelledby="post-comments-title">\n' +
+    '                    <h2 id="post-comments-title">评论</h2>\n' +
+    '                    <script src="https://giscus.app/client.js" ' + attrs.join(" ") + ' crossorigin="anonymous" async></script>\n' +
+    "                </section>"
+  );
+}
+
 /* ------------------------------ 页面生成 ------------------------------ */
 
 function renderPostPage({
@@ -374,6 +433,8 @@ ${tagHtml}
 ${content}
                 </div>
 ${neighbors || "<!--POST_NEIGHBORS-->"}
+                <!--POST_RELATED-->
+                <!--POST_COMMENTS-->
             </article>
         </main>
 
@@ -482,6 +543,11 @@ if (mdFiles.length === 0) {
 // 首页与归档按日期倒序
 posts.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 
+const giscusConfigPath = path.join(ROOT_DIR, "giscus.json");
+const giscusConfig = fs.existsSync(giscusConfigPath)
+  ? JSON.parse(fs.readFileSync(giscusConfigPath, "utf-8"))
+  : null;
+
 // 清理已删除 Markdown 对应的旧文章 HTML
 const validPostNames = new Set(posts.map((post) => decodeURIComponent(post.link.split("/").pop()).replace(/\.html$/, "")));
 for (const fileName of fs.readdirSync(POSTS_DIR).filter((name) => name.endsWith(".html"))) {
@@ -496,8 +562,11 @@ for (const fileName of fs.readdirSync(POSTS_DIR).filter((name) => name.endsWith(
 posts.forEach((post, index) => {
   const htmlPath = path.join(ROOT_DIR, decodeURIComponent(post.link));
   if (!fs.existsSync(htmlPath)) return;
-  const html = fs.readFileSync(htmlPath, "utf-8");
-  fs.writeFileSync(htmlPath, html.replace("<!--POST_NEIGHBORS-->", () => renderNeighbors(posts, index)), "utf-8");
+  let html = fs.readFileSync(htmlPath, "utf-8");
+  html = html.replace("<!--POST_NEIGHBORS-->", () => renderNeighbors(posts, index));
+  html = html.replace("<!--POST_RELATED-->", () => renderRelatedPosts(posts, post));
+  html = html.replace("<!--POST_COMMENTS-->", () => renderGiscusComments(giscusConfig));
+  fs.writeFileSync(htmlPath, html, "utf-8");
 });
 
 function xmlTime(post) {

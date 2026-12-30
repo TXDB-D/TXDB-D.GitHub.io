@@ -19,8 +19,23 @@
                 document.documentElement.dataset.theme = next;
                 localStorage.setItem("blog-theme", next);
                 toggles.forEach(updateThemeLabel);
+                syncGiscusTheme(next);
             });
         });
+        syncGiscusTheme(document.documentElement.dataset.theme);
+        var observer = new MutationObserver(function () {
+            syncGiscusTheme(document.documentElement.dataset.theme);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    }
+
+    function syncGiscusTheme(theme) {
+        var iframe = document.querySelector("iframe.giscus-frame");
+        if (!iframe || !iframe.contentWindow) return;
+        iframe.contentWindow.postMessage(
+            { giscus: { setConfig: { theme: theme === "dark" ? "dark" : "light" } } },
+            "https://giscus.app"
+        );
     }
 
     function updateThemeLabel(toggle) {
